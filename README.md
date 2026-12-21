@@ -306,3 +306,13 @@ Planned development phases:
 ## License
 
 This project is currently intended for personal learning and development.
+
+## Authentication (current implementation)
+
+The API supports `POST /api/auth/login`, `GET /api/auth/me`, and `POST /api/auth/logout` under the global `/api` prefix. Login accepts an email and password, checks the stored bcrypt hash, returns `{ message, user: { id, email, role } }`, and sets an HTTP-only JWT cookie. The cookie name is `COOKIES_NAME` (runtime default `access_token`). Protected requests can send the JWT in that cookie or as `Authorization: Bearer <token>`.
+
+JWTs contain `sub`, `email`, `role`, and a unique `jti`. `/api/auth/me` is protected by `JwtAuthGuard`. Logout verifies a supplied token when possible, records its `jti` and expiry in `revoked_tokens`, and clears the cookie. The JWT strategy rejects revoked `jti` values. The cookie max-age is fixed at 24 hours; JWT expiry is configured separately with `JWT_EXPIRES_IN`.
+
+Configure `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, and `COOKIES_NAME`. Optional related settings include `COOKIES_SECURE`, `NODE_ENV`, `CORS_ORIGIN`, and `PORT`; see `.env.example`. Do not copy real secrets into documentation or commit them.
+
+The login response and cookie issuance have been reported as verified with Postman. `/api/auth/me`, logout, and token revocation behavior are pending verification. The migration file is `prisma/migrations/20261218164756_add_revoked_tokens/migration.sql`.
