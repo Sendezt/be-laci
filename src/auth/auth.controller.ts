@@ -5,19 +5,41 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Req,
   Res,
   UseGuards,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Response, Request } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
-const COOKIE_NAME = process.env.COOKIE_NAME ?? 'access_token';
+const COOKIE_NAME = process.env.COOKIES_NAME ?? 'access_token';
 const isProd = process.env.NODE_ENV === 'production';
-const cookieSecure = process.env.COOKIE_SECURE === 'true' || isProd;
+const cookieOptions = {
+  httpOnly: true,
+  secure: process.env.COOKIES_SECURE === 'true' || isProd,
+  sameSite: (isProd ? 'none' : 'lax') as 'none' | 'lax',
+  path: '/',
+};
+
+function extractToken(req: Request): string | null {
+  const cookieToken = req.cookies?.[COOKIE_NAME];
+
+  if (cookieToken) {
+    return cookieToken;
+  }
+
+  const authorization = req.headers.authorization;
+
+  if (authorization?.startsWith('Bearer')) {
+    return authorization.substring(7).trim() || null;
+  }
+
+  return null;
+}
 
 @Controller('auth')
 export class AuthController {
@@ -33,10 +55,7 @@ export class AuthController {
     const { user, token } = await this.auth.login(dto);
 
     res.cookie(COOKIE_NAME, token, {
-      httpOnly: true,
-      secure: cookieSecure,
-      sameSite: isProd ? 'none' : 'lax',
-      path: '/',
+      ...cookieOptions,
       maxAge: 1000 * 60 * 60 * 24,
     });
 
@@ -51,8 +70,17 @@ export class AuthController {
 
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  logout(@Res({ passthrough: true }) res: Response) {
-    res.clearCookie(COOKIE_NAME, { path: '/' });
+  async logout(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const token = extractToken(req);
+
+    if (token) {
+      await this.auth.revokeToken(token);
+    }
+
+    res.clearCookie(COOKIE_NAME, cookieOptions);
     return { message: 'Logout berhasil' };
   }
 }
