@@ -10,6 +10,7 @@ import { CategoriesModule } from './categories/categories.module';
 import { AuthModule } from './auth/auth.module';
 import { ProductModule } from './products/product.module';
 import { SupabaseModule } from './supabase/supabase.module';
+import { UnitsModule } from './units/units.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { SupabaseModule } from './supabase/supabase.module';
     AuthModule,
     CategoriesModule,
     ProductModule,
+    UnitsModule,
   ],
   controllers: [AppController],
   providers: [

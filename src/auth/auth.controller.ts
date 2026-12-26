@@ -9,7 +9,7 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import type { Response, Request } from 'express';
+import type { Response, Request, CookieOptions } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
@@ -18,10 +18,10 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 
 const COOKIE_NAME = process.env.COOKIES_NAME ?? 'access_token';
 const isProd = process.env.NODE_ENV === 'production';
-const cookieOptions = {
+const cookieOptions: CookieOptions = {
   httpOnly: true,
   secure: process.env.COOKIES_SECURE === 'true' || isProd,
-  sameSite: (isProd ? 'none' : 'lax') as 'none' | 'lax',
+  sameSite: isProd ? 'none' : 'lax',
   path: '/',
 };
 
@@ -70,10 +70,7 @@ export class AuthController {
 
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  async logout(
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ) {
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const token = extractToken(req);
 
     if (token) {

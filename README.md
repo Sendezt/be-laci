@@ -316,3 +316,11 @@ JWTs contain `sub`, `email`, `role`, and a unique `jti`. `/api/auth/me` is prote
 Configure `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, and `COOKIES_NAME`. Optional related settings include `COOKIES_SECURE`, `NODE_ENV`, `CORS_ORIGIN`, and `PORT`; see `.env.example`. Do not copy real secrets into documentation or commit them.
 
 The login response and cookie issuance have been reported as verified with Postman. `/api/auth/me`, logout, and token revocation behavior are pending verification. The migration file is `prisma/migrations/20261218164756_add_revoked_tokens/migration.sql`.
+
+## Master Satuan (Units)
+
+Semua endpoint `/api/units` hanya dapat diakses admin melalui JWT dan role `admin`. `GET /api/units` menerima `page` (min 1, default 1), `limit` (1-100, default 20), `search` (code/name, case-insensitive), dan `is_active` (`true`/`false`). Tanpa filter status, data aktif dan nonaktif ditampilkan. Respons list berbentuk `{ data, meta: { page, limit, total, totalPages } }`, diurutkan berdasarkan nama. Detail, create, update nama, dan update status tersedia melalui `GET /:id`, `POST /`, `PATCH /:id`, dan `PATCH /:id/status`. Code dipangkas dan dijadikan uppercase saat create, unik dan tidak dapat diubah. Name dipangkas, unik, dan dapat diubah. Status dinonaktifkan secara soft; tidak ada endpoint DELETE. Input tidak valid 400, UUID tidak valid 400, resource hilang 404, duplikasi 409, akses tanpa token 401 dan role bukan admin 403.
+
+## Katalog produk dan varian
+
+Produk menggunakan `base_unit_id`. Tiap produk baru wajib memiliki satu atau lebih varian berisi `name`, `unit_id`, `quantity` (jumlah unit dasar, bukan stok) dan integer `selling_price`. Produk aktif wajib memiliki setidaknya satu varian aktif. Endpoint publik hanya menampilkan produk dan varian aktif. Admin mengelola varian melalui `/api/products/:productId/variants`. Harga sorting memakai harga minimum varian aktif.
