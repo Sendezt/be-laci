@@ -1,36 +1,32 @@
+import { Type } from 'class-transformer';
 import {
-  IsInt,
+  ArrayMinSize,
+  IsArray,
   IsNotEmpty,
-  IsOptional,
   IsString,
-  IsUrl,
   IsUUID,
   MaxLength,
-  Min,
   MinLength,
+  ValidateNested,
 } from 'class-validator';
+import { CreateProductVariantDto } from './create-product-variant.dto';
 
 export class CreateProductDto {
   @IsString()
   @IsNotEmpty({ message: 'Nama produk wajib diisi' })
-  @MinLength(2, { message: 'Nama produk minimal 2 karakter' })
-  @MaxLength(150, { message: 'Nama produk maksimal 150 karakter' })
+  @MinLength(2)
+  @MaxLength(150)
   name: string;
 
-  @IsUUID('4', { message: 'category_id harus berupa UUID valid' })
-  @IsNotEmpty({ message: 'category_ud wajib diisi' })
+  @IsUUID('4')
   category_id: string;
 
-  @IsInt({ message: 'Harga harus berupa bilangan bulat' })
-  @Min(1, { message: 'Harga harus lebih besar dari 0' })
-  selling_price: number;
+  @IsUUID('4')
+  base_unit_id: string;
 
-  @IsString()
-  @IsNotEmpty({ message: 'Satuan wajib diisi' })
-  @MaxLength(50, { message: 'Satuan maksimal 50 karakter' })
-  unit: string;
-
-  @IsOptional()
-  @IsUrl({}, { message: 'image_url harus berupa URL valid' })
-  image_url?: string;
+  @IsArray()
+  @ArrayMinSize(1, { message: 'Produk wajib memiliki minimal satu varian' })
+  @ValidateNested({ each: true })
+  @Type(() => CreateProductVariantDto)
+  variants: CreateProductVariantDto[];
 }

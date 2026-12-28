@@ -21,6 +21,10 @@ import { UpdateProductDto } from './dto/update-product.dto';
 import { UpdateProductStatusDto } from './dto/update-product-status.dto';
 import { QueryProductDto } from './dto/query-product.dto';
 import { QueryProductAdminDto } from './dto/query-product-admin.dto';
+import { CreateProductVariantDto } from './dto/create-product-variant.dto';
+import { UpdateProductVariantDto } from './dto/update-product-variant.dto';
+import { UpdateProductVariantStatusDto } from './dto/update-product-variant-status.dto';
+import { QueryProductVariantDto } from './dto/query-product-variant.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -47,6 +51,57 @@ export class ProductController {
   @Roles('admin')
   findOneAdmin(@Param('id', ParseUUIDPipe) id: string) {
     return this.products.findOneAdmin(id);
+  }
+
+  @Get(':productId/variants')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  findVariants(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Query() query: QueryProductVariantDto,
+  ) {
+    return this.products.findVariants(
+      productId,
+      query.page,
+      query.limit,
+      query.is_active,
+    );
+  }
+
+  @Post(':productId/variants')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  createVariant(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Body() dto: CreateProductVariantDto,
+  ) {
+    return this.products.createVariant(productId, dto);
+  }
+
+  @Patch(':productId/variants/:variantId/status')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  updateVariantStatus(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Param('variantId', ParseUUIDPipe) variantId: string,
+    @Body() dto: UpdateProductVariantStatusDto,
+  ) {
+    return this.products.updateVariantStatus(
+      productId,
+      variantId,
+      dto.is_active,
+    );
+  }
+
+  @Patch(':productId/variants/:variantId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  updateVariant(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Param('variantId', ParseUUIDPipe) variantId: string,
+    @Body() dto: UpdateProductVariantDto,
+  ) {
+    return this.products.updateVariant(productId, variantId, dto);
   }
 
   // Public

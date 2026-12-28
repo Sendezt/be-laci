@@ -1,4 +1,23 @@
-import { PartialType } from "@nestjs/mapped-types";
-import { CreateProductDto } from "./create-product.dto";
+import {
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 
-export class UpdateProductDto extends PartialType(CreateProductDto) {}
+export class UpdateProductDto {
+  @IsOptional()
+  @IsString()
+  @MinLength(2)
+  @MaxLength(150)
+  name?: string;
+
+  @IsOptional()
+  @IsUUID('4')
+  category_id?: string;
+
+  @IsOptional()
+  @IsUUID('4')
+  base_unit_id?: string;
+}
