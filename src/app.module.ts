@@ -11,6 +11,7 @@ import { AuthModule } from './auth/auth.module';
 import { ProductModule } from './products/product.module';
 import { SupabaseModule } from './supabase/supabase.module';
 import { UnitsModule } from './units/units.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { UnitsModule } from './units/units.module';
     CategoriesModule,
     ProductModule,
     UnitsModule,
+    DashboardModule,
   ],
   controllers: [AppController],
   providers: [

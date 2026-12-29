@@ -95,6 +95,25 @@ export class ProductService {
           variants: { where: { is_active: true }, include: variantInclude },
         }
       : productInclude;
+    const summaryQueries = publicOnly
+      ? []
+      : [
+          this.prisma.products.count(),
+          this.prisma.products.count({ where: { is_active: true } }),
+        ];
+    const withSummary = (data: unknown, total: number, counts: number[]) => ({
+      data,
+      meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
+      ...(publicOnly
+        ? {}
+        : {
+            summary: {
+              total_products: counts[0],
+              active_products: counts[1],
+              inactive_products: counts[0] - counts[1],
+            },
+          }),
+    });
 
     if (query.sort === 'price_asc' || query.sort === 'price_desc') {
       const conditions: Prisma.Sql[] = [];
@@ -122,23 +141,25 @@ export class ProductService {
         ORDER BY v.active_min_price ${direction} NULLS LAST, p.name ASC, p.id ASC
         LIMIT ${limit} OFFSET ${(page - 1) * limit}
       `);
-      const [products, total] = await this.prisma.$transaction([
+      const [products, total, ...counts] = await this.prisma.$transaction([
         this.prisma.products.findMany({
           where: { id: { in: rows.map((row) => row.id) } },
           include,
         }),
         this.prisma.products.count({ where }),
+        ...summaryQueries,
       ]);
       const byId = new Map(products.map((product) => [product.id, product]));
-      return {
-        data: rows
+      return withSummary(
+        rows
           .map((row) => byId.get(row.id))
           .filter((product) => product !== undefined),
-        meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
-      };
+        total,
+        counts,
+      );
     }
 
-    const [data, total] = await this.prisma.$transaction([
+    const [data, total, ...counts] = await this.prisma.$transaction([
       this.prisma.products.findMany({
         where,
         skip: (page - 1) * limit,
@@ -147,11 +168,9 @@ export class ProductService {
         include,
       }),
       this.prisma.products.count({ where }),
+      ...summaryQueries,
     ]);
-    return {
-      data,
-      meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
-    };
+    return withSummary(data, total, counts);
   }
 
   private resolveOrderBy(
