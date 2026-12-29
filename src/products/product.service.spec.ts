@@ -53,6 +53,62 @@ describe('ProductService variants', () => {
     expect(args.include.variants.where).toEqual({ is_active: true });
   });
 
+  it('admin summary counts all products independently of list filters', async () => {
+    prisma.products.findMany.mockResolvedValue([{ id: 'active-1' }]);
+    prisma.products.count.mockImplementation(
+      (args?: { where?: { is_active?: boolean } }) =>
+        Promise.resolve(
+          args?.where && Object.keys(args.where).length > 1
+            ? 1
+            : args?.where?.is_active === true
+              ? 20
+              : args?.where?.is_active === false
+                ? 5
+                : 25,
+        ),
+    );
+
+    const result = await service.findAllAdmin({
+      page: 2,
+      limit: 1,
+      search: 'Indomie',
+      category_id: 'category-id',
+      is_active: true,
+    });
+
+    expect(result).toEqual({
+      data: [{ id: 'active-1' }],
+      meta: { page: 2, limit: 1, total: 1, totalPages: 1 },
+      summary: {
+        total_products: 25,
+        active_products: 20,
+        inactive_products: 5,
+      },
+    });
+    expect(prisma.products.count).toHaveBeenCalledWith({
+      where: {
+        is_active: true,
+        category_id: 'category-id',
+        name: { contains: 'Indomie', mode: 'insensitive' },
+      },
+    });
+    expect(prisma.products.count).toHaveBeenCalledWith();
+    expect(prisma.products.count).toHaveBeenCalledWith({
+      where: { is_active: true },
+    });
+  });
+
+  it('does not add admin summary to public product list', async () => {
+    prisma.products.findMany.mockResolvedValue([]);
+    prisma.products.count.mockResolvedValue(0);
+    const result = await service.findAllPublic({ page: 1, limit: 20 });
+    expect(result).toEqual({
+      data: [],
+      meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+    });
+    expect(prisma.products.count).toHaveBeenCalledTimes(1);
+  });
+
   it('public detail returns 404 for inactive or missing product', async () => {
     prisma.products.findFirst.mockResolvedValue(null);
     await expect(service.findOnePublic('p')).rejects.toBeInstanceOf(
